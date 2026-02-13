@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block title %}All Records - Health Record System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h2 class="mb-0"><i class="bi bi-table me-2"></i>All Health Records</h2>
+                <a href="{{ url_for('index') }}" class="btn btn-light">
+                    <i class="bi bi-plus-circle me-1"></i>Add New Record
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center border-0 shadow-sm">
+            <div class="card-body">
+                <i class="bi bi-people-fill text-primary fs-1"></i>
+                <h3 class="mt-2">{{ stats.total_records }}</h3>
+                <p class="text-muted mb-0">Total People</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center border-0 shadow-sm">
+            <div class="card-body">
+                <i class="bi bi-calculator text-success fs-1"></i>
+                <h3 class="mt-2">{{ stats.average_bmi }}</h3>
+                <p class="text-muted mb-0">Average BMI</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center border-0 shadow-sm">
+            <div class="card-body">
+                <i class="bi bi-arrow-down text-info fs-1"></i>
+                <h3 class="mt-2">{{ stats.underweight_count }}</h3>
+                <p class="text-muted mb-0">Underweight (BMI < 18.5)</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center border-0 shadow-sm">
+            <div class="card-body">
+                <i class="bi bi-arrow-up text-warning fs-1"></i>
+                <h3 class="mt-2">{{ stats.overweight_count }}</h3>
+                <p class="text-muted mb-0">Overweight+ (BMI > 25)</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Records Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow">
+            <div class="card-header bg-light">
+                <h4 class="mb-0">Detailed Health Records</h4>
+            </div>
+            <div class="card-body p-0">
+                {% if stats.records %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Age</th>
+                                    <th>Weight (kg)</th>
+                                    <th>Height (cm)</th>
+                                    <th>BMI</th>
+                                    <th>Category</th>
+                                    <th>Disease/Condition</th>
+                                    <th>Date Added</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in stats.records %}
+                                <tr>
+                                    <td><strong>#{{ record.id }}</strong></td>
+                                    <td><strong>{{ record.name }}</strong></td>
+                                    <td>{{ record.age }} years</td>
+                                    <td>{{ record.weight }} kg</td>
+                                    <td>{{ record.height }} cm</td>
+                                    <td><strong>{{ record.bmi }}</strong></td>
+                                    <td>
+                                        <span class="badge bg-{{ 'primary' if record.category == 'Underweight' else 'success' if record.category == 'Normal' else 'warning' if record.category == 'Overweight' else 'danger' }}">
+                                            {{ record.category }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if record.disease != 'None' %}
+                                            <small>{{ record.disease }}</small>
+                                        {% else %}
+                                            <small class="text-muted">None</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ record.created_at.split(' ')[0] if record.created_at else 'N/A' }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a href="{{ url_for('edit_record', record_id=record.id) }}" 
+                                               class="btn btn-outline-warning btn-sm" title="Edit Record">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button class="btn btn-outline-danger btn-sm" 
+                                                    onclick='confirmDelete({{ record.id }}, {{ record.name|tojson }})' 
+                                                    title="Delete Record">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                            <button class="btn btn-outline-primary btn-sm" 
+                                                    onclick='getHealthTip({{ record.id }}, {{ record.name|tojson }}, this)' 
+                                                    title="AI Health Tip">
+                                                <i class="bi bi-lightbulb"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-inbox display-1 text-muted"></i>
+                        <h3 class="text-muted mt-3">No Health Records Found</h3>
+                        <p class="text-muted">Start by adding health records to see detailed analysis here.</p>
+                        <a href="{{ url_for('index') }}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle me-2"></i>Add First Record
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if stats.records %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-0 shadow">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-bar-chart me-2"></i>BMI Distribution Analysis</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <h6 class="text-primary">Underweight</h6>
+                        <div class="progress mb-2" style="height: 10px;">
+                            <div class="progress-bar bg-primary" style="width: {{ (stats.underweight_count / stats.total_records * 100) if stats.total_records > 0 else 0 }}%"></div>
+                        </div>
+                        <small>{{ stats.underweight_count }} people ({{ "%.1f" | format((stats.underweight_count / stats.total_records * 100) if stats.total_records > 0 else 0) }}%)</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h6 class="text-success">Normal</h6>
+                        <div class="progress mb-2" style="height: 10px;">
+                            <div class="progress-bar bg-success" style="width: {{ ((stats.total_records - stats.underweight_count - stats.overweight_count) / stats.total_records * 100) if stats.total_records > 0 else 0 }}%"></div>
+                        </div>
+                        <small>{{ stats.total_records - stats.underweight_count - stats.overweight_count }} people ({{ "%.1f" | format(((stats.total_records - stats.underweight_count - stats.overweight_count) / stats.total_records * 100) if stats.total_records > 0 else 0) }}%)</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h6 class="text-warning">Overweight</h6>
+                        <div class="progress mb-2" style="height: 10px;">
+                            <div class="progress-bar bg-warning" style="width: {{ ((stats.overweight_count - (stats.records | selectattr('category', 'equalto', 'Obese') | list | length)) / stats.total_records * 100) if stats.total_records > 0 else 0 }}%"></div>
+                        </div>
+                        <small>{{ stats.overweight_count - (stats.records | selectattr('category', 'equalto', 'Obese') | list | length) }} people</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h6 class="text-danger">Obese</h6>
+                        <div class="progress mb-2" style="height: 10px;">
+                            <div class="progress-bar bg-danger" style="width: {{ ((stats.records | selectattr('category', 'equalto', 'Obese') | list | length) / stats.total_records * 100) if stats.total_records > 0 else 0 }}%"></div>
+                        </div>
+                        <small>{{ stats.records | selectattr('category', 'equalto', 'Obese') | list | length }} people</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Delete confirmation functionality
+function confirmDelete(recordId, userName) {
+    if (confirm(`Are you sure you want to delete the health record for ${userName}? This action cannot be undone.`)) {
+        // Create a form and submit it
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/delete_record/${recordId}`;
+        
+        // Add CSRF token
+        const csrfToken = document.createElement('input');
+        csrfToken.type = 'hidden';
+        csrfToken.name = 'csrf_token';
+        csrfToken.value = '{{ csrf_token() }}';
+        form.appendChild(csrfToken);
+        
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+
+// AI Health Tip functionality (reusing from index.html)
+function getHealthTip(recordId, userName, buttonElement) {
+    // Show loading state - use passed button element to avoid event issues
+    const button = buttonElement || event.currentTarget;
+    const originalText = button.innerHTML;
+    button.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span>';
+    button.disabled = true;
+    
+    fetch(`/health_tip/${recordId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                throw new Error(data.error);
+            }
+            
+            // Show health tip in a modal
+            showHealthTipModal(data);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Sorry, there was an error getting health tips. Please make sure OpenAI API key is configured.');
+        })
+        .finally(() => {
+            // Restore button
+            button.innerHTML = originalText;
+            button.disabled = false;
+        });
+}
+
+function showHealthTipModal(data) {
+    const modalHtml = `
+        <div class="modal fade" id="healthTipModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title">
+                            <i class="bi bi-lightbulb me-2"></i>AI Health Tip for ${data.name}
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <strong>BMI:</strong> ${data.bmi} 
+                            <span class="badge bg-${data.category === 'Normal' ? 'success' : data.category === 'Underweight' ? 'primary' : 'warning'}">${data.category}</span>
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="bi bi-lightbulb-fill me-2"></i>
+                            <strong>Personalized Health Tip:</strong><br>
+                            ${data.tip}
+                        </div>
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            This is AI-generated advice. Always consult healthcare professionals for medical decisions.
+                        </small>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal if any
+    const existingModal = document.getElementById('healthTipModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Add modal to body
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('healthTipModal'));
+    modal.show();
+    
+    // Clean up modal after it's hidden
+    document.getElementById('healthTipModal').addEventListener('hidden.bs.modal', function() {
+        this.remove();
+    });
+}
+</script>
+{% endblock %}
